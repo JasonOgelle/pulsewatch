@@ -1,0 +1,27 @@
+name: PulseWatch checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+
+jobs:
+  monitoring:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Test HTTP target, dashboard and recovery logic
+        run: python3 -m unittest discover -s tests -v
+      - name: Validate Prometheus and exercise alert rules
+        run: python3 lab.py test
+      - name: Run the local outage and recovery drill
+        run: python3 lab.py demo
+      - name: Publish measurements to job summary
+        run: cat evidence/latest.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Report container status
+        if: failure() && hashFiles('.env') != ''
+        run: docker compose ps -a
+      - name: Stop the runner's lab
+        if: always() && hashFiles('.env') != ''
+        run: docker compose down

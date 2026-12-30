@@ -1,0 +1,17 @@
+groups:
+  - name: pulsewatch
+    rules:
+      - alert: OpsPulseDown
+        expr: (probe_success{job="opspulse"} == 0) and on(job, instance) (up{job="opspulse"} == 1)
+        for: 15s
+        labels:
+          severity: critical
+        annotations:
+          summary: "OpsPulse failed its HTTP health check for 15 seconds."
+      - alert: ProbeUnavailable
+        expr: up{job="opspulse"} == 0
+        for: 15s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Prometheus cannot collect the OpsPulse probe result."
